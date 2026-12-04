@@ -39,10 +39,12 @@ No installation, no accounts, no server. Runs in any web browser.
 | **Log a loan** | First name, last name, equipment, quantity, date, pick-up time, return date and time (multi-day loans supported) |
 | **Pending returns** | Records without a return time are marked “Pending”, with a “Return” button that fills in the current date and time |
 | **Search and filters** | Find records by teacher, equipment or note, and show only pending or returned loans |
+| **Pagination** | Shows 10 records per page, with “Previous” and “Next” buttons. Printing always includes all records |
 | **Edit and delete** | Correct or remove any record |
 | **Export to Excel** | UTF-8 CSV file that opens directly in Excel |
 | **Print** | Clean, printable list |
 | **Backup** | Save all records to a file and restore them later |
+| **Phones and tablets** | On small screens, records appear as cards with large, touch-friendly buttons |
 | **Two languages** | Greek and English, with an ΕΛ / EN switch. Your choice is remembered |
 
 ## 🚀 How to use it
