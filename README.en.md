@@ -25,6 +25,10 @@ No installation, no accounts, no server. Runs in any web browser.
 ## 📸 Screenshots
 
 <p align="center">
+  <img src="screenshots/demo.gif" alt="Short demo: logging a loan, recording a return, filtering and searching" width="820"><br>
+  <sub>Logging a loan, recording a return, filtering and searching in 27 seconds (Greek interface).</sub>
+</p>
+<p align="center">
   <img src="screenshots/main-en.png" alt="The main screen of the app with the loan form and the list of loans" width="820">
 </p>
 <p align="center">
