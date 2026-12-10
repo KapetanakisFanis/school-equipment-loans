@@ -70,6 +70,14 @@ input:hover,textarea:hover,select:hover{border-color:#9db0c2}
 input:focus,textarea:focus,select:focus{outline:0;border-color:var(--brand);box-shadow:0 0 0 4px var(--ring)}
 input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;line-height:42px;text-align:left}
 input::-webkit-date-and-time-value{text-align:left}
+/* Date/time fields: the browser draws them in the computer's language, so the page shows its own text on top
+   (23/11/2026 · Nov 23, 2026) and keeps the browser's own picker underneath. */
+.dt{position:relative;display:block;min-width:0}
+.dt input{color:transparent;caret-color:transparent;cursor:pointer}
+.dt input::-webkit-datetime-edit{opacity:0}
+.dt-show{position:absolute;inset:0 2.4rem 0 .8rem;display:flex;align-items:center;pointer-events:none;
+  font-size:16px;font-weight:400;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dt-show.dt-empty{color:#97a3af}
 select{-webkit-appearance:none;appearance:none;padding-right:2.4rem;cursor:pointer;
   background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 6l4 4 4-4' fill='none' stroke='%235d6d7c' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right .85rem center/14px}
 
@@ -233,16 +241,16 @@ footer a{color:var(--brand);text-decoration:none}footer a:hover{text-decoration:
       <input id="qty" type="number" min="1" step="1" value="1" required>
     </label>
     <label class="f-date"><span data-i18n="date">Ημερομηνία</span>
-      <input id="date" type="date" required>
+      <span class="dt"><input id="date" type="date" required><span class="dt-show" aria-hidden="true"></span></span>
     </label>
     <label class="f-tout"><span data-i18n="tout">Ώρα Παραλαβής</span>
-      <input id="tout" type="time" required>
+      <span class="dt"><input id="tout" type="time" required><span class="dt-show" aria-hidden="true"></span></span>
     </label>
     <label class="f-din"><span data-i18n="din">Ημερομηνία Επιστροφής</span>
-      <input id="din" type="date">
+      <span class="dt"><input id="din" type="date"><span class="dt-show" aria-hidden="true"></span></span>
     </label>
     <label class="f-tin"><span data-i18n="tin">Ώρα Επιστροφής</span>
-      <input id="tin" type="time">
+      <span class="dt"><input id="tin" type="time"><span class="dt-show" aria-hidden="true"></span></span>
     </label>
     <label class="f-notes"><span data-i18n="notes">Παρατηρήσεις / Σημειώσεις Εξοπλισμού</span>
       <textarea id="notes" placeholder="π.χ. Καλή κατάσταση, φορτισμένη μπαταρία" data-i18n-ph="notesPh"></textarea>
@@ -308,6 +316,7 @@ footer a{color:var(--brand);text-decoration:none}footer a:hover{text-decoration:
       title: "Δανεισμός Εξοπλισμού Σχολείου",
       subtitle: "Καταγραφή εξοπλισμού που δανείζει το σχολείο στους καθηγητές",
       summary: "Σύνοψη", stTotal: "Συνολικές εγγραφές", stOpen: "Εκκρεμείς επιστροφές", stDone: "Επεστράφησαν",
+      phDate: "ηη/μμ/εεεε", phTime: "--:--",
       formTitle: "Νέος δανεισμός", formEdit: "Επεξεργασία δανεισμού", retTag: "Επεστράφη {0}",
       first: "Όνομα", last: "Επώνυμο", item: "Εξοπλισμός", qty: "Ποσότητα", date: "Ημερομηνία",
       tout: "Ώρα Παραλαβής", din: "Ημερομηνία Επιστροφής", tin: "Ώρα Επιστροφής",
@@ -338,6 +347,7 @@ footer a{color:var(--brand);text-decoration:none}footer a:hover{text-decoration:
       title: "School Equipment Loans",
       subtitle: "Keep track of the equipment the school lends to teachers",
       summary: "Summary", stTotal: "Total records", stOpen: "Pending returns", stDone: "Returned",
+      phDate: "Select date", phTime: "--:-- --",
       formTitle: "New loan", formEdit: "Edit loan", retTag: "Returned {0}",
       first: "First name", last: "Last name", item: "Equipment", qty: "Quantity", date: "Date",
       tout: "Pick-up time", din: "Return date", tin: "Return time",
@@ -388,6 +398,7 @@ footer a{color:var(--brand);text-decoration:none}footer a:hover{text-decoration:
     $("save").textContent = t(editId ? "saveChanges" : "saveNew");
     $("ftitle").textContent = t(editId ? "formEdit" : "formTitle");
     $("msg").textContent = "";
+    syncDT();
     render();
   }
   function setLang(l){
@@ -419,8 +430,22 @@ footer a{color:var(--brand);text-decoration:none}footer a:hover{text-decoration:
   function pad(n){ return (n<10?"0":"")+n; }
   function todayIso(){ var d = new Date(); return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate()); }
   function nowTime(){ var d = new Date(); return pad(d.getHours())+":"+pad(d.getMinutes()); }
+  /* Ελληνικά: 14:05 · Αγγλικά: 2:05 PM */
+  function fmtTime(v){
+    if (!v || lang !== "en") return v || "";
+    var h = parseInt(v.slice(0, 2), 10), m = v.slice(3, 5);
+    if (isNaN(h)) return v;
+    return ((h % 12) || 12) + ":" + m + " " + (h < 12 ? "AM" : "PM");
+  }
+  function syncDT(){
+    each(".dt input", function(inp){
+      var show = inp.nextElementSibling, v = inp.value, isDate = inp.type === "date";
+      show.textContent = v ? (isDate ? fmtDate(v) : fmtTime(v)) : t(isDate ? "phDate" : "phTime");
+      show.classList.toggle("dt-empty", !v);
+    });
+  }
   function retDate(r){ return r.din || r.date; }
-  function retText(r){ return retDate(r) !== r.date ? fmtDate(retDate(r)) + " " + r.tin : r.tin; } /* το αποτέλεσμα περνά από esc() στην εμφάνιση */
+  function retText(r){ return retDate(r) !== r.date ? fmtDate(retDate(r)) + " " + fmtTime(r.tin) : fmtTime(r.tin); } /* το αποτέλεσμα περνά από esc() στην εμφάνιση */
   function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
 
   function resetForm(){
@@ -433,6 +458,7 @@ footer a{color:var(--brand);text-decoration:none}footer a:hover{text-decoration:
     $("save").textContent = t("saveNew");
     $("ftitle").textContent = t("formTitle");
     $("msg").textContent = "";
+    syncDT();
   }
 
   function suggestions(){
@@ -475,7 +501,7 @@ footer a{color:var(--brand);text-decoration:none}footer a:hover{text-decoration:
         '<td class="c-item"' + L("item") + '>' + esc(r.item) + '</td>' +
         '<td class="num c-qty"' + L("qty") + '>' + (r.qty||1) + '</td>' +
         '<td class="nw c-date"' + L("date") + '>' + esc(fmtDate(r.date)) + '</td>' +
-        '<td class="c-tout"' + L("tout") + '>' + esc(r.tout) + '</td>' +
+        '<td class="nw c-tout"' + L("tout") + '>' + esc(fmtTime(r.tout)) + '</td>' +
         '<td class="nw c-ret">' + ret + '</td>' +
         '<td class="c-notes"' + L("notesShort") + '>' + esc(r.notes) + '</td>' +
         '<td class="noprint act">'+retBtn+'<button class="icon soft" data-act="edit" data-id="'+esc(r.id)+'" title="'+esc(t("edit"))+'" aria-label="'+esc(t("edit"))+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4"/></svg></button> '+
@@ -507,6 +533,12 @@ footer a{color:var(--brand);text-decoration:none}footer a:hover{text-decoration:
   });
 
   $("cancel").addEventListener("click", resetForm);
+  $("f").addEventListener("input", syncDT);
+  $("f").addEventListener("change", syncDT);
+  /* Κλικ οπουδήποτε στο πεδίο ανοίγει το ημερολόγιο / ρολόι του browser. */
+  each(".dt input", function(inp){
+    inp.addEventListener("click", function(){ try { inp.showPicker(); } catch(e){} });
+  });
   $("lang-el").addEventListener("click", function(){ setLang("el"); });
   $("lang-en").addEventListener("click", function(){ setLang("en"); });
 
@@ -529,7 +561,7 @@ footer a{color:var(--brand);text-decoration:none}footer a:hover{text-decoration:
       $("first").value = rec.first; $("last").value = rec.last; $("item").value = rec.item; $("qty").value = rec.qty || 1;
       $("date").value = rec.date; $("tout").value = rec.tout; $("tin").value = rec.tin || ""; $("din").value = rec.tin ? retDate(rec) : "";
       $("notes").value = rec.notes || "";
-      $("cancel").hidden = false; $("save").textContent = t("saveChanges"); $("ftitle").textContent = t("formEdit");
+      $("cancel").hidden = false; $("save").textContent = t("saveChanges"); $("ftitle").textContent = t("formEdit"); syncDT();
       window.scrollTo({top:0, behavior:"smooth"}); $("first").focus();
     }
   });
@@ -557,7 +589,7 @@ footer a{color:var(--brand);text-decoration:none}footer a:hover{text-decoration:
     var sep = (lang === "el" || (1.5).toLocaleString().indexOf(",") !== -1) ? ";" : ",";
     var lines = [["first","last","item","qty","date","tout","tin","notes"].map(function(k){ return cell(t(k)); }).join(sep)];
     data.slice().sort(function(a,b){return (a.date+a.tout).localeCompare(b.date+b.tout);}).forEach(function(r){
-      lines.push([r.first,r.last,r.item,r.qty||1,fmtDate(r.date),r.tout,r.tin ? retText(r) : "",r.notes||""].map(cell).join(sep));
+      lines.push([r.first,r.last,r.item,r.qty||1,fmtDate(r.date),fmtTime(r.tout),r.tin ? retText(r) : "",r.notes||""].map(cell).join(sep));
     });
     download(t("csvName") + todayIso() + ".csv", "\ufeff" + lines.join("\r\n"), "text/csv;charset=utf-8");
   });
